@@ -41,6 +41,15 @@ describe('Login', () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/app'))
   })
 
+  it('rejects a tab-smuggled protocol-relative return (open-redirect, pentest finding 1)', async () => {
+    mockApi({ 'POST /auth/password': { sub: 'u1', name: 'A', email: '', role: 'pm' } })
+    // /%09/tv2.dk decodes to "/<TAB>/tv2.dk"; the URL parser (like the browser) strips
+    // the tab, collapsing it to //tv2.dk -> an external origin. Must fall back to /app.
+    renderLogin('/login?return=%2F%09%2Ftv2.dk')
+    await signIn()
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/app'))
+  })
+
   it('shows a plain message for wrong credentials and stays on the page', async () => {
     mockApi({ 'POST /auth/password': json({ error: 'invalid username or password' }, 401) })
     renderLogin()

@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
@@ -241,6 +242,15 @@ func (o *OIDC) PasswordLogin(w http.ResponseWriter, r *http.Request) {
 	if in.Username == "" || len(in.Username) > 256 || in.Password == "" || len(in.Password) > 1024 {
 		jsonError(w, http.StatusBadRequest, "username and password are required")
 		return
+	}
+	// A control character (NUL especially) in the username reaches the Keycloak
+	// password-grant call and triggers an unhandled error -> HTTP 502 (pentest
+	// finding 2). No legitimate username has one; reject before any backend call.
+	for _, c := range in.Username {
+		if c == 0 || unicode.IsControl(c) {
+			jsonError(w, http.StatusBadRequest, "username contains invalid characters")
+			return
+		}
 	}
 	username, ip := strings.ToLower(in.Username), o.clientIP(r)
 	if !o.userLimit.Allow(username) || !o.ipLimit.Allow(ip) {
