@@ -2,9 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, ApiError } from '../api'
 
-// Same-site paths only - never send someone off-site after signing in.
+// Same-site paths only - never send someone off-site after signing in. A
+// prefix check (// or /\) is not enough: the browser strips tab/newline/CR
+// from a URL before resolving it, so "/\t/evil.com" collapses to "//evil.com"
+// and redirects off-site (pentest finding 1). Resolve with the URL parser,
+// which strips the same characters, and keep the value only when its origin is
+// ours; otherwise fall back to /app.
 function safeReturn(p: string | null) {
-  return p && p.startsWith('/') && !p.startsWith('//') && !p.startsWith('/\\') ? p : '/app'
+  if (!p) return '/app'
+  try {
+    const u = new URL(p, window.location.origin)
+    return u.origin === window.location.origin ? u.pathname + u.search + u.hash : '/app'
+  } catch {
+    return '/app'
+  }
 }
 
 // Cerberoast's own sign-in page. The password goes to vuln-api (same origin),
