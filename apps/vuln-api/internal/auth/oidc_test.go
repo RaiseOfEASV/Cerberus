@@ -392,3 +392,19 @@ func TestPasswordLoginRejectsBadBodies(t *testing.T) {
 		}
 	}
 }
+
+// A NUL (or other control character) in the username previously reached the
+// Keycloak password-grant call and produced an HTTP 502 (pentest finding 2).
+// It must be rejected cleanly as 400 before any backend call.
+func TestPasswordLoginRejectsControlCharsInUsername(t *testing.T) {
+	o, _, _, _ := setup(t)
+	for _, body := range []string{
+		`{"username":"a\u0000b","password":"correct horse"}`, // NUL
+		`{"username":"a\u0007b","password":"correct horse"}`, // BEL
+		`{"username":"a\u0009b","password":"correct horse"}`, // tab
+	} {
+		if w := passwordLogin(o, "192.0.2.8:1", body); w.Code != http.StatusBadRequest {
+			t.Errorf("%s: got %d, want 400", body, w.Code)
+		}
+	}
+}
