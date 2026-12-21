@@ -301,6 +301,23 @@ func (o *OIDC) Logout(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, dest, http.StatusSeeOther)
 }
 
+// LogoutAll: POST /auth/logout-all - "log out everywhere". Ends every
+// session of the signed-in account (all devices), then logs out like
+// Logout. An unknown or expired cookie ends nothing but its own cookie
+// (pentest finding 4).
+func (o *OIDC) LogoutAll(w http.ResponseWriter, r *http.Request) {
+	if c, err := r.Cookie(SessionCookie); err == nil && c.Value != "" {
+		if u, ok, err := o.sessions.Touch(r.Context(), c.Value, IdleTTL); err == nil && ok {
+			if err := o.sessions.DeleteBySub(r.Context(), u.Sub); err != nil {
+				jsonError(w, http.StatusInternalServerError, "could not end sessions")
+				return
+			}
+			securityEvent(slog.LevelInfo, "auth.logout_all", "sub", u.Sub, "ip", o.clientIP(r))
+		}
+	}
+	o.Logout(w, r)
+}
+
 // hashID is how session IDs are stored (store package uses it too).
 func HashID(raw string) []byte {
 	s := sha256.Sum256([]byte(raw))

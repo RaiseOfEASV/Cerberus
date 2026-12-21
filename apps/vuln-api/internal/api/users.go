@@ -19,7 +19,7 @@ func (s *server) listUsers(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := s.Users.ListUsers(r.Context())
 	if err != nil {
-		s.fail(w, r, err)
+		s.directoryFail(w, r, err)
 		return
 	}
 	if list == nil {
@@ -53,7 +53,7 @@ func (s *server) setRole(w http.ResponseWriter, r *http.Request) {
 	}
 	users, err := s.Users.ListUsers(r.Context())
 	if err != nil {
-		s.fail(w, r, err)
+		s.directoryFail(w, r, err)
 		return
 	}
 	var old *domain.Person
@@ -67,7 +67,7 @@ func (s *server) setRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.Users.SetRole(r.Context(), sub, role); err != nil {
-		s.fail(w, r, err)
+		s.directoryFail(w, r, err)
 		return
 	}
 	if err := s.Sessions.DeleteBySub(r.Context(), sub); err != nil {

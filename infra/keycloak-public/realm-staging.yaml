@@ -66,6 +66,11 @@ clients:
     standardFlowEnabled: false
     directAccessGrantsEnabled: false
     serviceAccountsEnabled: true
+    # Keycloak 26.8.2 only accepts admin API tokens that carry the audience
+    # from its built-in kc-admin-api scope, which it gives to admin-cli only.
+    # Without it every admin call is 401 (pentest finding 3). This list
+    # replaces the client's defaults, so it restates them.
+    defaultClientScopes: [web-origins, acr, profile, roles, basic, email, kc-admin-api]
 
 users:
   - username: service-account-vuln-api-admin

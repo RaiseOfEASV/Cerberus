@@ -57,6 +57,7 @@ func New(d Deps) http.Handler {
 		root.HandleFunc("GET /auth/login", d.OIDC.Login)
 		root.HandleFunc("GET /auth/callback", d.OIDC.Callback)
 		root.Handle("POST /auth/logout", auth.SameOrigin(d.Cfg.PublicBaseURL)(http.HandlerFunc(d.OIDC.Logout)))
+		root.Handle("POST /auth/logout-all", auth.SameOrigin(d.Cfg.PublicBaseURL)(http.HandlerFunc(d.OIDC.LogoutAll)))
 		// VulnMan's own login form (the redirect flow above stays as a fallback).
 		root.Handle("POST /auth/password", auth.SameOrigin(d.Cfg.PublicBaseURL)(http.HandlerFunc(d.OIDC.PasswordLogin)))
 	}
@@ -114,7 +115,7 @@ func (s *server) assignees(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := s.Dir.ListAssignees(r.Context())
 	if err != nil {
-		s.fail(w, r, err)
+		s.directoryFail(w, r, err)
 		return
 	}
 	// Only what the assignment picker needs - no e-mail addresses.

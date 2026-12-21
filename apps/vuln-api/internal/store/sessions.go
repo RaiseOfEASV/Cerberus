@@ -32,6 +32,12 @@ func (ss *Sessions) Create(ctx context.Context, u auth.User, absTTL time.Duratio
 	if err != nil {
 		return "", err
 	}
+	// Keep only the newest MaxSessionsPerUser sessions of this account.
+	_, err = ss.s.pool.Exec(ctx, `DELETE FROM sessions WHERE sub = $1 AND id_hash NOT IN (
+		SELECT id_hash FROM sessions WHERE sub = $1 ORDER BY created_at DESC LIMIT $2)`, u.Sub, auth.MaxSessionsPerUser)
+	if err != nil {
+		return "", err
+	}
 	return raw, nil
 }
 
