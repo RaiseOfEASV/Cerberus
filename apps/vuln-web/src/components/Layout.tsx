@@ -41,6 +41,10 @@ export default function Layout({ children }: { children: ReactNode }) {
             <button type="submit" className="icon-button" title="Sign out" aria-label="Sign out"><Icon name="logout" /></button>
           </form>
         </div>
+        {/* Ends every session of this account, on all devices (pentest finding 4). */}
+        <form method="post" action="/auth/logout-all" className="logout-all">
+          <button type="submit">Sign out on all devices</button>
+        </form>
       </aside>
       <main className="content">{children}</main>
     </div>

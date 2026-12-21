@@ -62,3 +62,11 @@ func decodeJSONLimit(w http.ResponseWriter, r *http.Request, v any, limit int64)
 	}
 	return true
 }
+
+// directoryFail answers for a failed call to the user directory (Keycloak's
+// admin API): 503 with a clear message instead of a bare 500, and the real
+// cause in the log (pentest finding 3).
+func (s *server) directoryFail(w http.ResponseWriter, r *http.Request, err error) {
+	slog.Error("user directory unavailable", "method", r.Method, "path", r.URL.Path, "err", err)
+	writeErr(w, http.StatusServiceUnavailable, "user directory unavailable")
+}

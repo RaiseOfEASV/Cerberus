@@ -18,6 +18,9 @@ const (
 	stateCookie   = "__Host-vm_oidc"
 	AbsoluteTTL   = 8 * time.Hour
 	IdleTTL       = 30 * time.Minute
+	// MaxSessionsPerUser caps live sessions per account; a new login ends
+	// the oldest one beyond it (pentest finding 4).
+	MaxSessionsPerUser = 5
 )
 
 type User struct {

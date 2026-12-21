@@ -13,9 +13,13 @@ import (
 type fakeUsers struct {
 	people map[string]domain.Person
 	calls  []string
+	err    error
 }
 
 func (f *fakeUsers) ListUsers(context.Context) ([]domain.Person, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
 	var out []domain.Person
 	for _, p := range f.people {
 		out = append(out, p)

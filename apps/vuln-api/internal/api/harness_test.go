@@ -34,9 +34,12 @@ var (
 	uAuditor = auth.User{Sub: "au-1", Name: "Aud Auditor", Role: domain.RoleAuditor}
 )
 
-type fakeDir struct{ users []Assignee }
+type fakeDir struct {
+	users []Assignee
+	err   error
+}
 
-func (f *fakeDir) ListAssignees(context.Context) ([]Assignee, error) { return f.users, nil }
+func (f *fakeDir) ListAssignees(context.Context) ([]Assignee, error) { return f.users, f.err }
 
 type harness struct {
 	t       *testing.T

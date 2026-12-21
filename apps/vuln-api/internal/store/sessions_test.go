@@ -91,6 +91,34 @@ func TestDeleteBySubKillsSessions(t *testing.T) {
 	}
 }
 
+// Pentest finding 4: at most MaxSessionsPerUser live sessions per account;
+// a new login ends the oldest one beyond that.
+func TestSessionsCappedPerUser(t *testing.T) {
+	e := newEnv(t)
+	ss := e.s.Sessions()
+	var ids []string
+	for i := 0; i < auth.MaxSessionsPerUser+2; i++ {
+		*e.now = e.now.Add(time.Second)
+		r, err := ss.Create(ctx, alice, time.Hour)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, r)
+	}
+	bob := alice
+	bob.Sub = "bob"
+	rb, _ := ss.Create(ctx, bob, time.Hour)
+	for i, r := range ids {
+		_, ok, _ := ss.Touch(ctx, r, time.Hour)
+		if want := i >= 2; ok != want {
+			t.Fatalf("session %d: valid=%v, want %v", i, ok, want)
+		}
+	}
+	if _, ok, _ := ss.Touch(ctx, rb, time.Hour); !ok {
+		t.Fatal("another user's session was ended by alice's logins")
+	}
+}
+
 func TestPurgeExpiredSessions(t *testing.T) {
 	e := newEnv(t)
 	ss := e.s.Sessions()

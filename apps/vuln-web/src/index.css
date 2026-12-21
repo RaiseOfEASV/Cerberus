@@ -77,6 +77,9 @@ button.block { width: 100%; margin-top: 1.2rem; padding: .7rem 1rem; }
 .button.signal:hover { background: #a93a12; border-color: #a93a12; }
 .icon-button { background: transparent; border: 0; color: #b4b5bb; padding: .45rem; }
 .icon-button:hover { background: rgb(255 255 255 / 8%); color: #fff; }
+.logout-all { padding: 0 .75rem .25rem; }
+.logout-all button { background: transparent; border: 0; padding: .2rem 0; color: #8d8f97; font-size: .8rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.logout-all button:hover, .logout-all button:focus-visible { color: #fff; }
 
 label { display: block; margin: .9rem 0 .3rem; font-weight: 600; font-size: .9rem; color: var(--ink-2); }
 input, select, textarea {

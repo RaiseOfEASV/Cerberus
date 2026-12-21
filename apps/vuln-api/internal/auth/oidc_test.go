@@ -146,7 +146,16 @@ func (m *memSessions) Delete(_ context.Context, id string) error {
 	delete(m.byID, id)
 	return nil
 }
-func (m *memSessions) DeleteBySub(_ context.Context, sub string) error { return nil }
+func (m *memSessions) DeleteBySub(_ context.Context, sub string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for id, u := range m.byID {
+		if u.Sub == sub {
+			delete(m.byID, id)
+		}
+	}
+	return nil
+}
 
 func setup(t *testing.T) (*OIDC, *fakeIdP, *memSessions, *[]User) {
 	t.Helper()
@@ -308,6 +317,58 @@ func TestLogout(t *testing.T) {
 	}
 	if _, ok, _ := ss.Touch(context.Background(), sess.Value, time.Minute); ok {
 		t.Fatal("session still valid after logout")
+	}
+}
+
+// Pentest finding 4: a user can end every session of their own account
+// ("log out everywhere"), e.g. after losing a device.
+func TestLogoutEverywhere(t *testing.T) {
+	o, _, ss, _ := setup(t)
+	ctx := context.Background()
+	ana := User{Sub: "ana", Name: "Ana", Role: "analyst"}
+	phone, _ := ss.Create(ctx, ana, time.Hour)
+	laptop, _ := ss.Create(ctx, ana, time.Hour)
+	other, _ := ss.Create(ctx, User{Sub: "bob", Name: "Bob", Role: "developer"}, time.Hour)
+
+	r := httptest.NewRequest("POST", "/auth/logout-all", nil)
+	r.AddCookie(&http.Cookie{Name: SessionCookie, Value: laptop})
+	w := httptest.NewRecorder()
+	o.LogoutAll(w, r)
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("logout-all = %d", w.Code)
+	}
+	for name, id := range map[string]string{"phone": phone, "laptop": laptop} {
+		if _, ok, _ := ss.Touch(ctx, id, time.Minute); ok {
+			t.Fatalf("%s session still valid after logout-all", name)
+		}
+	}
+	if _, ok, _ := ss.Touch(ctx, other, time.Minute); !ok {
+		t.Fatal("another user's session was ended")
+	}
+	cleared := false
+	for _, ck := range w.Result().Cookies() {
+		if ck.Name == SessionCookie && ck.MaxAge < 0 {
+			cleared = true
+		}
+	}
+	if !cleared {
+		t.Fatal("session cookie not cleared")
+	}
+}
+
+func TestLogoutEverywhereWithoutSession(t *testing.T) {
+	o, _, ss, _ := setup(t)
+	ctx := context.Background()
+	keep, _ := ss.Create(ctx, User{Sub: "ana", Name: "Ana", Role: "analyst"}, time.Hour)
+	r := httptest.NewRequest("POST", "/auth/logout-all", nil)
+	r.AddCookie(&http.Cookie{Name: SessionCookie, Value: "not-a-session"})
+	w := httptest.NewRecorder()
+	o.LogoutAll(w, r)
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("logout-all without a valid session = %d", w.Code)
+	}
+	if _, ok, _ := ss.Touch(ctx, keep, time.Minute); !ok {
+		t.Fatal("an unknown cookie must not end anyone's sessions")
 	}
 }
 
